@@ -100,7 +100,7 @@ export default function Historico() {
     });
     const [notas, setNotas] = useState({});
     const [anos, setAnos] = useState(() => Array.from({ length: 5 }, anoVazio));
-    const [loading, setLoading] = useState(false);
+    const [acao, setAcao] = useState(null);
     const transferencia = form.modeloHistorico === "transferencia";
     const set = (chave, valor) => setForm((atual) => ({ ...atual, [chave]: valor }));
 
@@ -108,7 +108,7 @@ export default function Historico() {
         setAnos((atual) => atual.map((ano, i) => (i === index ? { ...ano, [chave]: valor } : ano)));
     }
 
-    async function gerar() {
+    async function gerar(modo = "download") {
         const rotulos = {
             nomeAluno: "nome do aluno",
             raAluno: "RA do aluno",
@@ -147,19 +147,20 @@ export default function Historico() {
 
         const arquivo = transferencia ? "HISTÓRICO ESCOLAR TRANSF.docx" : "HISTÓRICO ESCOLAR.docx";
         const prefixo = transferencia ? "historico-transf" : "historico";
-        setLoading(true);
+        setAcao(modo);
         try {
             await gerarDocumentoDocx({
                 modeloRelativo: caminhoModelo(arquivo),
                 dados,
                 outputName: `${prefixo}-${form.nomeAluno}.docx`,
+                modo,
                 registro: { name: `Histórico escolar - ${form.nomeAluno}`, type: "schooling" },
                 toast
             });
         } catch (error) {
             toast(error.message || "Erro ao gerar documento.", "error");
         } finally {
-            setLoading(false);
+            setAcao(null);
         }
     }
 
@@ -243,7 +244,17 @@ export default function Historico() {
                     ) : null}
                 </Card>
             ))}
-            <Actions onClear={() => { setForm({ nomeAluno: "", raAluno: "", dataNascimento: "", municipioNascimento: "", ufNascimento: "", modeloHistorico: "padrao", anoAtual: "", dataSaida: "" }); setNotas({}); setAnos(Array.from({ length: 5 }, anoVazio)); }} onSubmit={gerar} loading={loading} />
+            <Actions
+                onClear={() => {
+                    setForm({ nomeAluno: "", raAluno: "", dataNascimento: "", municipioNascimento: "", ufNascimento: "", modeloHistorico: "padrao", anoAtual: "", dataSaida: "" });
+                    setNotas({});
+                    setAnos(Array.from({ length: 5 }, anoVazio));
+                }}
+                onSubmit={() => gerar("download")}
+                onPrint={() => gerar("print")}
+                loading={acao === "download"}
+                printing={acao === "print"}
+            />
         </>
     );
 }

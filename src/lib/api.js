@@ -134,3 +134,18 @@ export async function registrarEntregaMedicamento(id, date) {
 export async function excluirAlunoMedicamento(id) {
     return dadosDaResposta(await api.delete(`/medication/students/${id}`));
 }
+
+export async function obterVersaoSistema() {
+    const resposta = await axios.get("/__local/version");
+    return resposta.data;
+}
+
+export async function verificarAtualizacaoSistema() {
+    const resposta = await axios.get("/__local/update/check");
+    return resposta.data;
+}
+
+export async function aplicarAtualizacaoSistema() {
+    const resposta = await axios.post("/__local/update/apply");
+    return resposta.data;
+}

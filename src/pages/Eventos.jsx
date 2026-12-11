@@ -14,7 +14,7 @@ export default function Eventos() {
     const { toast } = useToast();
     const [funcionarios, setFuncionarios] = useState([]);
     const [form, setForm] = useState({ tipoEvento: "", employeeId: "", dataEvento: "" });
-    const [loading, setLoading] = useState(false);
+    const [acao, setAcao] = useState(null);
 
     useEffect(() => {
         (async () => {
@@ -28,7 +28,7 @@ export default function Eventos() {
         })();
     }, [toast]);
 
-    async function gerar() {
+    async function gerar(modo = "download") {
         const faltando = camposVazios(form, {
             tipoEvento: "evento",
             employeeId: "nome do funcionário",
@@ -39,7 +39,7 @@ export default function Eventos() {
             return;
         }
         const evento = EVENTOS[form.tipoEvento];
-        setLoading(true);
+        setAcao(modo);
         try {
             const funcionario = await buscarFuncionario(Number(form.employeeId));
             await gerarDocumentoDocx({
@@ -53,13 +53,14 @@ export default function Eventos() {
                     data: formatarDataPorExtenso()
                 },
                 outputName: `${evento.rotulo}-${funcionario.name}.docx`,
+                modo,
                 registro: { name: `${evento.rotulo} - ${funcionario.name}`, type: "event", employeeId: Number(form.employeeId) },
                 toast
             });
         } catch (error) {
             toast(mensagemErroApi(error), "error");
         } finally {
-            setLoading(false);
+            setAcao(null);
         }
     }
 
@@ -87,7 +88,13 @@ export default function Eventos() {
                     <input type="date" className="input-app" value={form.dataEvento} onChange={(e) => setForm({ ...form, dataEvento: e.target.value })} />
                 </Field>
             </Card>
-            <Actions onClear={() => setForm({ tipoEvento: "", employeeId: "", dataEvento: "" })} onSubmit={gerar} loading={loading} />
+            <Actions
+                onClear={() => setForm({ tipoEvento: "", employeeId: "", dataEvento: "" })}
+                onSubmit={() => gerar("download")}
+                onPrint={() => gerar("print")}
+                loading={acao === "download"}
+                printing={acao === "print"}
+            />
         </>
     );
 }

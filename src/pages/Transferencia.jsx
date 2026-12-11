@@ -15,13 +15,13 @@ const VAZIO = { nomeAluno: "", raAluno: "", nascimento: "", serie: "", emissor: 
 export default function Transferencia() {
     const { toast } = useToast();
     const [form, setForm] = useState(VAZIO);
-    const [loading, setLoading] = useState(false);
+    const [acao, setAcao] = useState(null);
 
     function set(chave, valor) {
         setForm((atual) => ({ ...atual, [chave]: valor }));
     }
 
-    async function gerar() {
+    async function gerar(modo = "download") {
         const faltando = camposVazios(form, {
             nomeAluno: "nome do aluno",
             raAluno: "RA do aluno",
@@ -34,7 +34,7 @@ export default function Transferencia() {
             return;
         }
 
-        setLoading(true);
+        setAcao(modo);
         try {
             const emissorInfo = EMISSORES[form.emissor];
             await gerarDocumentoDocx({
@@ -49,13 +49,14 @@ export default function Transferencia() {
                     serie: form.serie
                 },
                 outputName: `declaracao-${form.nomeAluno}.docx`,
+                modo,
                 registro: { name: `Transferência - ${form.nomeAluno}`, type: "transfer" },
                 toast
             });
         } catch (error) {
             toast(error.message || "Erro ao gerar documento.", "error");
         } finally {
-            setLoading(false);
+            setAcao(null);
         }
     }
 
@@ -91,7 +92,13 @@ export default function Transferencia() {
                     </select>
                 </Field>
             </Card>
-            <Actions onClear={() => setForm(VAZIO)} onSubmit={gerar} loading={loading} />
+            <Actions
+                onClear={() => setForm(VAZIO)}
+                onSubmit={() => gerar("download")}
+                onPrint={() => gerar("print")}
+                loading={acao === "download"}
+                printing={acao === "print"}
+            />
         </>
     );
 }

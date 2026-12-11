@@ -1,8 +1,8 @@
 # Sistema de Documentos — EMEF Alfredina Coelho
 
-Aplicativo local (v3.0.0) para gerar documentos escolares em **Word (.docx)**. Preenche os dados na tela, aplica o modelo e baixa o arquivo pronto.
+Aplicativo local (v3.1.0) para gerar documentos escolares em **Word (.docx)**. Preenche os dados na tela, aplica o modelo e permite **baixar o arquivo** ou **imprimir direto** (mantendo o registro salvo no histórico do banco de dados sem precisar baixar arquivos no computador).
 
-Também cadastra funcionários, controla abonos (até **6 por ano**) e guarda o histórico dos documentos gerados em uma API remota.
+Também cadastra funcionários, controla abonos (até **6 por ano**), possui **atualização integrada via GitHub** e guarda o histórico dos documentos gerados em uma API remota.
 
 As pastas `modelos/` e `extras/` **não entram no Git** (arquivos da escola). A URL da API também não: fica só no `.env` da sua máquina.
 
@@ -122,7 +122,7 @@ Sobe o servidor na porta **8000** e abre o Electron.
 
 ---
 
-## Instalador Windows
+## Instalador Windows e Atualizações Automáticas
 
 ```bash
 npm run dist
@@ -130,11 +130,19 @@ npm run dist
 
 O instalador fica em:
 
-`dist/Sistema de Documentos Setup 3.0.0.exe`
+`dist/Sistema de Documentos Setup 3.1.0.exe`
 
-Envie **esse** arquivo. Não envie só o `.exe` de `dist/win-unpacked/` — ele depende da pasta inteira.
+Envie **esse** arquivo na primeira instalação de cada computador. Não envie só o `.exe` de `dist/win-unpacked/` — ele depende da pasta inteira.
 
 O PC de destino precisa de Windows 64 bits e internet. Não precisa de Node nem desta pasta do projeto. O `.env` precisa estar no pacote no momento do `npm run dist` (o Electron usa o mesmo `server.js`).
+
+### Atualizações sem reinstalar (Verificar atualizações)
+
+Após instalar a versão **3.1.0+** nos computadores uma única vez:
+
+1. Faça suas alterações normalmente e envie para a branch `main` (`git push`).
+2. O workflow [`.github/workflows/update-release.yml`](.github/workflows/update-release.yml) compila o projeto e publica automaticamente o pacote leve `update-bundle.zip` na release `latest-build` do GitHub (sem incluir `.env`, `modelos/` ou `extras/`).
+3. Nos computadores da escola, basta clicar em **Verificar atualizações** no canto superior direito e depois em **Atualizar agora** — o sistema baixa a nova versão e reinicia mantendo `.env`, `modelos/` e `extras/` intactos.
 
 ---
 

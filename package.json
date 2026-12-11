@@ -2,12 +2,13 @@
   "name": "gerador-de-documentos",
   "private": true,
   "main": "main.js",
-  "version": "3.0.0",
+  "version": "3.1.1",
   "description": "Sistema de documentos da EMEF Alfredina Coelho",
   "author": "Gabriel Aguera Baria",
   "scripts": {
     "dev": "concurrently -k \"node server.js\" \"vite\"",
     "build:spa": "vite build",
+    "pack:update": "vite build && node scripts/pack-update.cjs",
     "start": "node server.js",
     "app": "vite build && electron .",
     "dist": "vite build && electron-builder --win"
@@ -17,7 +18,10 @@
     "productName": "Sistema de Documentos",
     "files": [
       "**/*",
-      "!dist/**"
+      "!dist/**",
+      "!release-update/**",
+      "!.app-data/**",
+      "!*.rar"
     ],
     "win": {
       "target": "nsis"
@@ -25,6 +29,7 @@
   },
   "dependencies": {
     "axios": "^1.20.0",
+    "docx-preview": "^0.4.1",
     "docxtemplater": "^3.50.0",
     "file-saver": "^2.0.5",
     "lucide-react": "^1.47.0",

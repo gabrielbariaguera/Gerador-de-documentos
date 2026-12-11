@@ -1,0 +1,53 @@
+name: Publicar Pacote de Atualização
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Compilar interface e gerar pacote de atualização
+        run: |
+          npm run build:spa
+          node scripts/pack-update.cjs
+
+      - name: Publicar no GitHub Releases (latest-build)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          SHORT_SHA="${GITHUB_SHA::7}"
+          TITLE="Atualização automática (v${VERSION} · ${SHORT_SHA})"
+          NOTES="Pacote de atualização gerado automaticamente a partir do commit ${GITHUB_SHA}."
+
+          if gh release view latest-build >/dev/null 2>&1; then
+            gh release upload latest-build release-update/manifest.json release-update/update-bundle.zip --clobber
+            gh release edit latest-build --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release create latest-build release-update/manifest.json release-update/update-bundle.zip \
+              --target "$GITHUB_SHA" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest
+          fi

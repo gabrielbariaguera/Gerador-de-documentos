@@ -11,7 +11,7 @@ export default function Abonada() {
     const [funcionarios, setFuncionarios] = useState([]);
     const [employeeId, setEmployeeId] = useState("");
     const [dataAbono, setDataAbono] = useState("");
-    const [loading, setLoading] = useState(false);
+    const [acao, setAcao] = useState(null);
 
     useEffect(() => {
         (async () => {
@@ -25,13 +25,13 @@ export default function Abonada() {
         })();
     }, [toast]);
 
-    async function gerar() {
+    async function gerar(modo = "download") {
         const faltando = camposVazios({ employeeId, dataAbono }, { employeeId: "nome do funcionário", dataAbono: "data do abono" });
         if (faltando.length) {
             toast(`Preencha: ${faltando.join(", ")}.`, "error");
             return;
         }
-        setLoading(true);
+        setAcao(modo);
         try {
             const funcionario = await buscarFuncionario(Number(employeeId));
             const quantidade = await quantidadeAbonosNoAno(funcionario.name, dataAbono.slice(0, 4));
@@ -54,13 +54,14 @@ export default function Abonada() {
                     data: formatarDataPorExtenso()
                 },
                 outputName: `Abono-${funcionario.name}.docx`,
+                modo,
                 registro: { name: `Abono - ${funcionario.name}`, type: "allowance", employeeId: Number(employeeId) },
                 toast
             });
         } catch (error) {
             toast(mensagemErroApi(error), "error");
         } finally {
-            setLoading(false);
+            setAcao(null);
         }
     }
 
@@ -82,7 +83,13 @@ export default function Abonada() {
                     <input type="date" className="input-app" value={dataAbono} onChange={(e) => setDataAbono(e.target.value)} />
                 </Field>
             </Card>
-            <Actions onClear={() => { setEmployeeId(""); setDataAbono(""); }} onSubmit={gerar} loading={loading} />
+            <Actions
+                onClear={() => { setEmployeeId(""); setDataAbono(""); }}
+                onSubmit={() => gerar("download")}
+                onPrint={() => gerar("print")}
+                loading={acao === "download"}
+                printing={acao === "print"}
+            />
         </>
     );
 }

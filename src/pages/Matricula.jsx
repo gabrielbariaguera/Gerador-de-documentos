@@ -2,7 +2,7 @@ import { useState } from "react";
 import { GraduationCap, Home, School, Users } from "lucide-react";
 import { Actions, Card, Field, PageHeader } from "../components/Ui.jsx";
 import { useToast } from "../components/Toast.jsx";
-import { caminhoModelo, camposVazios, formatarDataBr, formatarDataPorExtenso, gerarDocumentoDocx } from "../lib/docx.js";
+import { caminhoModelo, formatarDataBr, formatarDataPorExtenso, gerarDocumentoDocx } from "../lib/docx.js";
 
 function marcarSimNao(valor) {
     if (valor === "sim") return { sim: "X", nao: "" };
@@ -27,32 +27,16 @@ const VAZIO = {
 export default function Matricula() {
     const { toast } = useToast();
     const [form, setForm] = useState(VAZIO);
-    const [loading, setLoading] = useState(false);
+    const [acao, setAcao] = useState(null);
     const set = (chave, valor) => setForm((atual) => ({ ...atual, [chave]: valor }));
 
-    async function gerar() {
-        const rotulos = {
-            nomeAluno: "nome do aluno", rmAluno: "RM", generoAluno: "gênero", nascimentoAluno: "data de nascimento",
-            cpfAluno: "CPF", raAluno: "RA", nacionalidadeAluno: "nacionalidade", naturalidadeAluno: "naturalidade",
-            tipoCertidao: "tipo da certidão", matriculaCertidao: "nº de matrícula da certidão", maeAluno: "nome da mãe",
-            telMae: "telefone da mãe", paiAluno: "nome do pai", telPai: "telefone do pai", ruaAluno: "rua",
-            numeroCasaAluno: "número da residência", bairroAluno: "bairro", transporte: "transporte",
-            atendimentoEspecial: "atendimento especial", restricaoAlimentar: "restrição alimentar",
-            escolaAntiga: "escola de procedência", cidadeEscolaAntiga: "município da escola", ufEscolaAntiga: "UF da escola"
-        };
-        if (form.atendimentoEspecial === "sim") rotulos.cidAluno = "CID";
-        if (form.restricaoAlimentar === "sim") rotulos.resAlimentar = "qual restrição alimentar";
-        const faltando = camposVazios(form, rotulos);
-        if (faltando.length) {
-            toast(`Preencha: ${faltando.join(", ")}.`, "error");
-            return;
-        }
-
+    async function gerar(modo = "download") {
         const transporte = marcarSimNao(form.transporte);
         const atendimento = marcarSimNao(form.atendimentoEspecial);
         const restricao = marcarSimNao(form.restricaoAlimentar);
         const certidao = marcarNovaAntiga(form.tipoCertidao);
-        setLoading(true);
+        const nomeLimpo = form.nomeAluno.trim();
+        setAcao(modo);
         try {
             await gerarDocumentoDocx({
                 modeloRelativo: caminhoModelo("FICHA DE MATRÍCULA.docx"),
@@ -72,14 +56,15 @@ export default function Matricula() {
                     anoAtual: String(new Date().getFullYear()),
                     dataAtual: formatarDataPorExtenso()
                 },
-                outputName: `matricula-${form.nomeAluno}.docx`,
-                registro: { name: `Matrícula - ${form.nomeAluno}`, type: "enrollment" },
+                outputName: nomeLimpo ? `matricula-${nomeLimpo}.docx` : "ficha-de-matricula.docx",
+                modo,
+                registro: { name: nomeLimpo ? `Matrícula - ${nomeLimpo}` : "Matrícula - Em branco", type: "enrollment" },
                 toast
             });
         } catch (error) {
             toast(error.message || "Erro ao gerar documento.", "error");
         } finally {
-            setLoading(false);
+            setAcao(null);
         }
     }
 
@@ -169,7 +154,13 @@ export default function Matricula() {
                     <Field label="UF:"><input className="input-app" value={form.ufEscolaAntiga} onChange={(e) => set("ufEscolaAntiga", e.target.value)} /></Field>
                 </div>
             </Card>
-            <Actions onClear={() => setForm(VAZIO)} onSubmit={gerar} loading={loading} />
+            <Actions
+                onClear={() => setForm(VAZIO)}
+                onSubmit={() => gerar("download")}
+                onPrint={() => gerar("print")}
+                loading={acao === "download"}
+                printing={acao === "print"}
+            />
         </>
     );
 }

@@ -1,15 +1,17 @@
 # Dependências
 node_modules/
 
-# Arquivos locais da escola (não versionar)
-modelos/
-extras/
+# Arquivos compactados locais
+*.rar
+*.7z
 
 # Build do SPA (Vite)
 spa/
 dist/
 out/
 release/
+release-update/
+.app-data/
 
 # Ambiente e secrets
 .env

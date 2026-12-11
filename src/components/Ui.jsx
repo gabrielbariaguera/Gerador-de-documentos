@@ -1,3 +1,5 @@
+import { Download, Printer } from "lucide-react";
+
 export function Card({ icon: Icon, title, children, delay = 0 }) {
     return (
         <section className="card-app mb-4 animate-fade-up" style={{ animationDelay: `${delay}ms` }}>
@@ -35,13 +37,35 @@ export function PageHeader({ title, description }) {
     );
 }
 
-export function Actions({ onClear, onSubmit, loading }) {
+export function Actions({ onClear, onSubmit, onPrint, loading, printing }) {
+    const ocupado = Boolean(loading || printing);
     return (
-        <div className="mt-6 mb-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-            <button type="button" className="btn-secondary" onClick={onClear}>Limpar campos</button>
-            <button type="button" className="btn-primary disabled:opacity-70" onClick={onSubmit} disabled={loading}>
-                {loading ? "Gerando..." : "Gerar documento"}
+        <div className="mt-6 mb-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <button type="button" className="btn-secondary disabled:opacity-70" onClick={onClear} disabled={ocupado}>
+                Limpar campos
             </button>
+            <div className="flex flex-col gap-3 sm:flex-row">
+                {onPrint ? (
+                    <button
+                        type="button"
+                        className="btn-outline disabled:opacity-70"
+                        onClick={onPrint}
+                        disabled={ocupado}
+                    >
+                        <Printer size={16} />
+                        {printing ? "Preparando impressão..." : "Imprimir"}
+                    </button>
+                ) : null}
+                <button
+                    type="button"
+                    className="btn-primary disabled:opacity-70"
+                    onClick={onSubmit}
+                    disabled={ocupado}
+                >
+                    <Download size={16} />
+                    {loading ? "Gerando..." : "Gerar documento"}
+                </button>
+            </div>
         </div>
     );
 }

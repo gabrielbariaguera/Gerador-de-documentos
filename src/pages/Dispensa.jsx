@@ -12,7 +12,7 @@ export default function Dispensa() {
     const { toast } = useToast();
     const [funcionarios, setFuncionarios] = useState([]);
     const [form, setForm] = useState({ employeeId: "", dataDisp: "", diasDisp: "1" });
-    const [loading, setLoading] = useState(false);
+    const [acao, setAcao] = useState(null);
 
     useEffect(() => {
         (async () => {
@@ -26,7 +26,7 @@ export default function Dispensa() {
         })();
     }, [toast]);
 
-    async function gerar() {
+    async function gerar(modo = "download") {
         const faltando = camposVazios(form, {
             employeeId: "nome do funcionário",
             dataDisp: "data da dispensa",
@@ -36,7 +36,7 @@ export default function Dispensa() {
             toast(`Preencha: ${faltando.join(", ")}.`, "error");
             return;
         }
-        setLoading(true);
+        setAcao(modo);
         try {
             const funcionario = await buscarFuncionario(Number(form.employeeId));
             await gerarDocumentoDocx({
@@ -51,13 +51,14 @@ export default function Dispensa() {
                     data: formatarDataPorExtenso()
                 },
                 outputName: `Dispensa-${funcionario.name}.docx`,
+                modo,
                 registro: { name: `Dispensa - ${funcionario.name}`, type: "exemption", employeeId: Number(form.employeeId) },
                 toast
             });
         } catch (error) {
             toast(mensagemErroApi(error), "error");
         } finally {
-            setLoading(false);
+            setAcao(null);
         }
     }
 
@@ -84,7 +85,13 @@ export default function Dispensa() {
                     </Field>
                 </div>
             </Card>
-            <Actions onClear={() => setForm({ employeeId: "", dataDisp: "", diasDisp: "1" })} onSubmit={gerar} loading={loading} />
+            <Actions
+                onClear={() => setForm({ employeeId: "", dataDisp: "", diasDisp: "1" })}
+                onSubmit={() => gerar("download")}
+                onPrint={() => gerar("print")}
+                loading={acao === "download"}
+                printing={acao === "print"}
+            />
         </>
     );
 }

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { saveAs } from "file-saver";
-import { Archive } from "lucide-react";
+import { Archive, Printer } from "lucide-react";
 import { Card, Field, PageHeader } from "../components/Ui.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { baixarDocumentoArquivo, excluirDocumento, listarDocumentos, mensagemErroApi } from "../lib/api.js";
+import { imprimirBlobDocx } from "../lib/docx.js";
 
 const TIPOS = {
     allowance: "Abono",
@@ -33,6 +34,7 @@ export default function Arquivos() {
     const [documentos, setDocumentos] = useState([]);
     const [tipo, setTipo] = useState("");
     const [data, setData] = useState("");
+    const [imprimindoId, setImprimindoId] = useState(null);
 
     async function carregar() {
         try {
@@ -54,7 +56,7 @@ export default function Arquivos() {
 
     return (
         <>
-            <PageHeader title="Histórico de documentos" description="Consulte, filtre por data e baixe os documentos gerados" />
+            <PageHeader title="Histórico de documentos" description="Consulte, filtre por data, imprima ou baixe os documentos gerados" />
             <Card icon={Archive} title="Filtros">
                 <div className="grid gap-4 md:grid-cols-2">
                     <Field label="Tipo">
@@ -90,7 +92,26 @@ export default function Arquivos() {
                                     <td className="p-2">{documento.name || "-"}</td>
                                     <td className="p-2">{TIPOS[documento.type] || documento.type}</td>
                                     <td className="p-2">{documento.fileName || "-"}</td>
-                                    <td className="flex gap-2 p-2">
+                                    <td className="flex flex-wrap gap-2 p-2">
+                                        <button
+                                            type="button"
+                                            className="btn-outline disabled:opacity-70"
+                                            disabled={imprimindoId === documento.id}
+                                            onClick={async () => {
+                                                setImprimindoId(documento.id);
+                                                try {
+                                                    const resposta = await baixarDocumentoArquivo(documento.id);
+                                                    await imprimirBlobDocx(resposta.data, documento.name || documento.fileName || "Documento");
+                                                } catch (error) {
+                                                    toast(mensagemErroApi(error), "error");
+                                                } finally {
+                                                    setImprimindoId(null);
+                                                }
+                                            }}
+                                        >
+                                            <Printer size={14} />
+                                            {imprimindoId === documento.id ? "Abrindo..." : "Imprimir"}
+                                        </button>
                                         <button type="button" className="btn-primary" onClick={async () => {
                                             try {
                                                 const resposta = await baixarDocumentoArquivo(documento.id);
